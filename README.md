@@ -32,15 +32,27 @@ time, so rebuild if you move this folder.
 ### 1. Do Not Disturb Shortcuts
 
 macOS has no public API for Focus, so the app runs two Shortcuts by name.
-In the **Shortcuts** app, create:
+Both are included in `Shortcuts/`. Install them with:
 
-| Shortcut name     | Action                                          |
-|-------------------|-------------------------------------------------|
-| `Lecture DND On`  | **Set Focus** → *Do Not Disturb* → *Turn On* (until *Turned Off*) |
-| `Lecture DND Off` | **Set Focus** → *Do Not Disturb* → *Turn Off*   |
+```bash
+open "Shortcuts/Lecture DND On.shortcut" "Shortcuts/Lecture DND Off.shortcut"
+```
 
-The names must match exactly. If one is missing, the app shows a dialog once
-and logs `dnd: FAILED ... not found`. Everything else keeps working.
+(or double-click each file in Finder) and click **Add Shortcut** for each one.
+
+The names must be exactly `Lecture DND On` and `Lecture DND Off`. If a
+Shortcut with that name already exists, Shortcuts adds the new one as
+"Lecture DND On 1". Delete the old one and rename the new one. To check:
+
+```bash
+shortcuts list | grep "Lecture DND"
+```
+
+If you'd rather build them by hand: each is a single **Set Focus** action
+(*Do Not Disturb* → *Turn On* until *Turned Off*, and *Turn Off*).
+
+If one is missing, the app shows a dialog once and logs
+`dnd: FAILED ... not found`. Everything else keeps working.
 
 ### 2. Keynote permission
 

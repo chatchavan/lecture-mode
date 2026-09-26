@@ -11,6 +11,7 @@ Keynote slide logging to CSV. See README.md for user-facing behaviour.
 - `Sources/LectureMode/`: the app: `AppDelegate` (status item + menu),
   `LectureModeController` (start/stop orchestration, all logging of results),
   `KeynotePoller` (Thread + NSAppleScript), `SettingsWindow`, `ToggleIcon`.
+- `Shortcuts/`: the user-made signed `.shortcut` files for DND (binary, AEA1-signed; install by opening them).
 - `build.sh` builds arm64 and x86_64 separately (SwiftPM without Xcode can't
   do multi-arch in one build), lipos them, writes Info.plist from
   `Resources/Info.plist.template` (bakes `LMLogDirectory` = `<repo>/log`), and
