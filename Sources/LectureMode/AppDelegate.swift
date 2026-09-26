@@ -1,0 +1,50 @@
+import AppKit
+import LectureModeCore
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusItem: NSStatusItem!
+    private var toggleItem: NSMenuItem!
+    private var controller: LectureModeController!
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        controller = LectureModeController(paths: LogPaths.resolve(infoDictionary: Bundle.main.infoDictionary))
+        controller.log.log("App launched (version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "dev"))")
+
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem.menu = buildMenu()
+        controller.onChange = { [weak self] _ in self?.refresh() }
+        refresh()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        controller.log.log("App quit (lecture mode was \(controller.isOn ? "ON" : "OFF"))")
+    }
+
+    private func buildMenu() -> NSMenu {
+        let menu = NSMenu()
+        toggleItem = NSMenuItem(title: "", action: #selector(toggle), keyEquivalent: "")
+        toggleItem.target = self
+        menu.addItem(toggleItem)
+        menu.addItem(.separator())
+        let show = NSMenuItem(title: "Show Log Folder", action: #selector(showLogFolder), keyEquivalent: "")
+        show.target = self
+        menu.addItem(show)
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Quit Lecture Mode", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        return menu
+    }
+
+    private func refresh() {
+        toggleItem.title = controller.isOn ? "Stop Lecture Mode" : "Start Lecture Mode"
+        statusItem.button?.image = ToggleIcon.image(on: controller.isOn)
+    }
+
+    @objc private func toggle() { controller.toggle() }
+
+    @objc private func showLogFolder() {
+        let root = controller.paths.root
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(root)
+    }
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.user.lecture-mode</string>
+    <key>CFBundleName</key>
+    <string>Lecture Mode</string>
+    <key>CFBundleDisplayName</key>
+    <string>Lecture Mode</string>
+    <key>CFBundleExecutable</key>
+    <string>LectureMode</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>__VERSION__</string>
+    <key>CFBundleVersion</key>
+    <string>__BUILD__</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <!-- Menu bar only: no Dock icon, no main menu. -->
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Lecture Mode reads the current slide from Keynote to log which slide is showing and when.</string>
+    <!-- Where logs are written; baked in by build.sh. -->
+    <key>LMLogDirectory</key>
+    <string>__LOG_DIR__</string>
+</dict>
+</plist>
