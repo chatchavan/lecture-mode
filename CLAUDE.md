@@ -6,17 +6,22 @@ Keynote slide logging to CSV. See README.md for user-facing behaviour.
 ## Layout
 - `Sources/LectureModeCore/`: no AppKit, unit-tested: `ActivityLog` (capped
   log, trims oldest lines to 75% when an append would exceed 1 MB),
-  `LogPaths`, `Timestamp`, `SlideLog` (poll result → CSV rows), `KeepAwake`
-  (IOPMAssertion), `ShortcutRunner` (`/usr/bin/shortcuts`).
+  `LogPaths` (`~/Library/Application Support/LectureMode/`), `Timestamp`,
+  `SlideLog` (poll result → CSV rows), `KeepAwake` (IOPMAssertion),
+  `ShortcutRunner` (`/usr/bin/shortcuts`), `Features` (`LectureFeature` +
+  UserDefaults `feature.<name>`, default on), `ScreenSaverDelay`.
 - `Sources/LectureMode/`: the app: `AppDelegate` (status item + menu),
-  `LectureModeController` (start/stop orchestration, all logging of results),
-  `KeynotePoller` (Thread + NSAppleScript), `SettingsWindow`, `ToggleIcon`.
+  `LectureModeController` (start/stop orchestration, all logging of results;
+  remembers which features a start turned on so stop undoes exactly those),
+  `KeynotePoller` (Thread + NSAppleScript), `ShortcutInstaller` (offers to
+  open the bundled `.shortcut` files), `SettingsWindow` (SwiftUI), `ToggleIcon`.
 - `Shortcuts/`: the user-made signed `.shortcut` files for DND (binary, AEA1-signed; install by opening them).
-- `build.sh` builds arm64 and x86_64 separately (SwiftPM without Xcode can't
-  do multi-arch in one build), lipos them, writes Info.plist from
-  `Resources/Info.plist.template` (bakes `LMLogDirectory` = `<repo>/log`), and
-  ad-hoc codesigns it.
-- `log/` and `build/` are runtime output, gitignored.
+- `build.sh [--arch arm64|x86_64|native|universal] [run]` builds each arch
+  separately, lipos them, copies `Shortcuts/*.shortcut` into
+  `Contents/Resources/Shortcuts/`, writes Info.plist from
+  `Resources/Info.plist.template`, and ad-hoc codesigns it.
+- `build/` is build output, gitignored. (`log/` is gitignored too; it's where
+  logs went before 2026-09-26.)
 
 ## Environment / testing
 - Laptop (macOS 26, CLT ships MacOSX27.0.sdk) needs full Xcode: SwiftUI `@State` needs the SwiftUIMacros plugin, not in CLT. build.sh sets DEVELOPER_DIR to Xcode if installed.
@@ -29,6 +34,16 @@ Keynote slide logging to CSV. See README.md for user-facing behaviour.
 - `pkill` (SIGTERM) skips `applicationWillTerminate`, so no "App quit" log line.
 
 ## Gotchas
+- Screen saver delay = `idleTime` in the `-currentHost` `com.apple.screensaver`
+  domain (seconds, 0 = never). Only lengthened (never shortened or changed from
+  "never"). The value to restore is stashed in UserDefaults
+  (`screenSaverDelay.previous`, -1 = key absent) before writing, and restored at
+  next launch after a crash. **Don't run `--start` on the dev machine**: it
+  really changes this setting and DND. Tests use throwaway domains
+  `com.user.lecture-mode.test-*` and delete their plist files afterwards.
+- Shortcuts has no CLI import: "install" = `NSWorkspace.open` on the bundled
+  `.shortcut` file, then the user clicks Add Shortcut. The launch prompt has a
+  "Don't ask again" option (`shortcuts.dontAskToInstall`); Settings' button ignores it.
 - DND has no public API → `Lecture DND On` / `Lecture DND Off` Shortcuts
   (names are constants in `LectureModeController`). User asked: stop always
   runs the Off Shortcut; no cleanup on quit/crash (the power assertion dies
@@ -49,6 +64,8 @@ Keynote slide logging to CSV. See README.md for user-facing behaviour.
 - The old `../keynote-presentation-logger` launchd agent may still be
   installed on the laptop; the user will uninstall it themselves.
 
-## Not yet verified on real hardware (as of 2026-09-26)
-- Live slideshow logging (only the not-playing path ran here), DND
-  Shortcuts, Open at login, icon appearance on macOS 26.
+## Verification status (2026-09-26)
+- The user confirmed the first version works on the macOS 26 laptop.
+- Shortcut install prompt verified on the dev machine (both Shortcuts now installed there).
+- Not yet verified on real hardware: the screen saver delay taking effect
+  live, feature checkboxes, Application Support paths.

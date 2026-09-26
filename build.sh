@@ -1,13 +1,34 @@
 #!/bin/bash
-# Builds build/LectureMode.app (universal arm64 + x86_64, ad-hoc signed).
+# Builds build/LectureMode.app (ad-hoc signed).
 #
-#   ./build.sh          build the app
-#   ./build.sh run      build, quit any running copy, and launch it
+#   ./build.sh                  universal app (arm64 + x86_64)
+#   ./build.sh --arch native    only this Mac's architecture (faster)
+#   ./build.sh --arch arm64     only arm64 (or x86_64)
+#   ./build.sh run              build, quit any running copy, and launch it
 #
-# Needs only Apple's command-line tools (xcode-select --install), not Xcode.
-# Logs go to <this folder>/log, baked into the app's Info.plist.
+# Options can be combined: ./build.sh --arch native run
+# Needs Xcode (the macOS 27 SDK's SwiftUI macros aren't in the command-line tools).
 
 set -euo pipefail
+
+ARCHS=(arm64 x86_64)
+RUN=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --arch)
+            [ $# -ge 2 ] || { echo "--arch needs a value: arm64, x86_64, native or universal" >&2; exit 1; }
+            case "$2" in
+                arm64|x86_64) ARCHS=("$2") ;;
+                native) ARCHS=("$(uname -m)") ;;
+                universal) ARCHS=(arm64 x86_64) ;;
+                *) echo "Unknown arch '$2' (use arm64, x86_64, native or universal)" >&2; exit 1 ;;
+            esac
+            shift 2 ;;
+        run) RUN=1; shift ;;
+        -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+        *) echo "Unknown option '$1' (see ./build.sh --help)" >&2; exit 1 ;;
+    esac
+done
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR"
@@ -24,21 +45,21 @@ VERSION="0.1.0"
 BUILD="$(date +%Y%m%d%H%M)"
 APP="$DIR/build/LectureMode.app"
 
-# SwiftPM without Xcode can't build several arches in one go: build each, then lipo.
+# Build each arch separately, then lipo (SwiftPM's multi-arch build needs xcbuild).
 bins=()
-for arch in arm64 x86_64; do
+for arch in "${ARCHS[@]}"; do
     swift build -c release --triple "${arch}-apple-macosx14.0" --scratch-path ".build/$arch"
     bins+=(".build/$arch/release/LectureMode")
 done
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Shortcuts"
 lipo -create "${bins[@]}" -output "$APP/Contents/MacOS/LectureMode"
+# DND Shortcuts, offered for install when missing.
+cp Shortcuts/*.shortcut "$APP/Contents/Resources/Shortcuts/"
 
-LOG_DIR_ESCAPED=$(printf '%s' "$DIR/log" | sed 's/[&#\\]/\\&/g')
 sed -e "s#__VERSION__#$VERSION#" \
     -e "s#__BUILD__#$BUILD#" \
-    -e "s#__LOG_DIR__#$LOG_DIR_ESCAPED#" \
     Resources/Info.plist.template > "$APP/Contents/Info.plist"
 plutil -lint -s "$APP/Contents/Info.plist"
 
@@ -48,7 +69,7 @@ codesign --force --sign - "$APP"
 
 echo "Built $APP ($(lipo -archs "$APP/Contents/MacOS/LectureMode"))"
 
-if [ "${1:-}" = "run" ]; then
+if [ "$RUN" = 1 ]; then
     pkill -x LectureMode 2>/dev/null && sleep 0.5 || true
     open "$APP"
 fi

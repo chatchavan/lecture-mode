@@ -9,16 +9,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settings: SettingsWindowController!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        controller = LectureModeController(paths: LogPaths.resolve(infoDictionary: Bundle.main.infoDictionary))
+        controller = LectureModeController(paths: LogPaths.standard())
         controller.log.log("App launched (version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "dev"))")
+        controller.recoverFromCrash()
 
-        let log = controller.log
-        settings = SettingsWindowController(logFolder: controller.paths.root, log: { log.log($0) })
+        let log = controller.log, installer = controller.shortcutInstaller
+        settings = SettingsWindowController(
+            logFolder: controller.paths.root,
+            log: { log.log($0) },
+            installShortcuts: { installer.checkAndOffer(force: true) })
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.menu = buildMenu()
         controller.onChange = { [weak self] _ in self?.refresh() }
         refresh()
+
+        if UserDefaults.standard.isEnabled(.doNotDisturb) { installer.checkAndOffer() }
 
         // Testing aids: `open build/LectureMode.app --args --start --settings`
         if CommandLine.arguments.contains("--start") { controller.start() }

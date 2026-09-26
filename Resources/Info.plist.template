@@ -23,8 +23,5 @@
     <true/>
     <key>NSAppleEventsUsageDescription</key>
     <string>Lecture Mode reads the current slide from Keynote to log which slide is showing and when.</string>
-    <!-- Where logs are written; baked in by build.sh. -->
-    <key>LMLogDirectory</key>
-    <string>__LOG_DIR__</string>
 </dict>
 </plist>

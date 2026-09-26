@@ -1,19 +1,36 @@
 # Lecture Mode
 
-A macOS menu bar app that toggles "lecture mode". While it's on:
+A macOS menu bar app that toggles "lecture mode". While it's on (each one can
+be switched off in **Settings…**):
 
-- **The display stays awake** (an in-app power assertion, the same as `caffeinate -d`).
-- **Do Not Disturb turns on** (by running a Shortcut you create once; see below).
-- **Keynote slides are logged**: one CSV per session in `log/keynote/`, e.g.
+- **Do Not Disturb focus** turns on (by running a bundled Shortcut; see below).
+- **Keynote slide log**: one CSV per session in `keynote/`, e.g.
   `2026-09-26-T1430-slide-log.csv`, one row each time the slide changes.
+- **Keep the computer awake**: the display doesn't sleep (an in-app power
+  assertion, the same as `caffeinate -d`).
+- **Delay screen saver**: the screen saver delay is set to 20 minutes, and your
+  previous delay is restored when you stop. A delay that's already 20 minutes
+  or longer, or "Never", is left alone. If the app crashes while it's on,
+  the next launch restores the previous delay.
 
-Turning it off releases the display lock, runs the "DND off" Shortcut and
-writes a final `STOPPED` row if a slideshow was playing. Every toggle and its
-results are logged to `log/lecture-mode.log`, which is kept under 1 MB by
-dropping the oldest lines.
+Turning it off undoes whatever that session turned on, and writes a final `STOPPED`
+row to the CSV if a slideshow was playing. Changes in Settings apply the next
+time you start.
 
-Menu: **Start/Stop Lecture Mode**, **Show Log Folder**, **Settings…** (Open at
-login), **Quit Lecture Mode**.
+Every toggle and its results are logged to `lecture-mode.log`, kept under
+1 MB by dropping the oldest lines.
+
+Menu: **Start/Stop Lecture Mode**, **Show Log Folder**, **Settings…**,
+**Quit Lecture Mode**.
+
+## Where logs go
+
+`~/Library/Application Support/LectureMode/`:
+
+```
+lecture-mode.log
+keynote/2026-09-26-T1430-slide-log.csv
+```
 
 ## Build and run
 
@@ -24,35 +41,38 @@ Requires macOS 14 or later and **Xcode** (with the macOS 27 SDK, SwiftUI needs a
 ```
 
 This builds `build/LectureMode.app` for both Apple Silicon and Intel, then launches it.
-Logs go to the `log/` folder next to `build.sh`. That path is baked in at build
-time, so rebuild if you move this folder.
+To build only one architecture (faster), use one of:
+
+```bash
+./build.sh --arch native run
+```
+
+`--arch arm64`, `--arch x86_64` and `--arch universal` (the default) also
+work. The app is self-contained, so you can copy `build/LectureMode.app` to
+`/Applications` or to another Mac.
 
 ## One-time setup
 
 ### 1. Do Not Disturb Shortcuts
 
-macOS has no public API for Focus, so the app runs two Shortcuts by name.
-Both are included in `Shortcuts/`. Install them with:
+macOS has no public API for Focus, so the app runs two Shortcuts by name,
+`Lecture DND On` and `Lecture DND Off`. Both are bundled in the app (from
+`Shortcuts/` in this repo). When the app launches and they're missing, it
+asks whether to install them. Click **Install**, then **Add Shortcut** in
+the Shortcuts app for each one. You can also install them any time from
+**Settings… › Install Shortcuts…**, or by hand:
 
 ```bash
 open "Shortcuts/Lecture DND On.shortcut" "Shortcuts/Lecture DND Off.shortcut"
 ```
 
-(or double-click each file in Finder) and click **Add Shortcut** for each one.
-
-The names must be exactly `Lecture DND On` and `Lecture DND Off`. If a
-Shortcut with that name already exists, Shortcuts adds the new one as
-"Lecture DND On 1". Delete the old one and rename the new one. To check:
+Keep the names exactly as they are. If a Shortcut with that name already exists,
+Shortcuts adds the new one as "Lecture DND On 1". Delete the old one and
+rename the new one. To check:
 
 ```bash
 shortcuts list | grep "Lecture DND"
 ```
-
-If you'd rather build them by hand: each is a single **Set Focus** action
-(*Do Not Disturb* → *Turn On* until *Turned Off*, and *Turn Off*).
-
-If one is missing, the app shows a dialog once and logs
-`dnd: FAILED ... not found`. Everything else keeps working.
 
 ### 2. Keynote permission
 
@@ -85,11 +105,13 @@ first logged slide, so a session without a slideshow leaves no file.
 open build/LectureMode.app --args --start --settings
 ```
 
-- `--start` turns lecture mode on at launch.
+- `--start` turns lecture mode on at launch. This really changes DND and the
+  screen saver delay on the Mac it runs on.
 - `--settings` opens the Settings window.
 - `LectureMode --render-icons <dir>` writes the menu bar icons as PNGs.
 
-Unit tests for the core logic (log trimming, CSV rows, power assertion):
+Unit tests for the core logic (log trimming, CSV rows, power assertion,
+screen saver delay against a throwaway preferences domain):
 
 ```bash
 swift test

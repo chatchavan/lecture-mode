@@ -34,6 +34,6 @@ private func tempURL() -> URL {
     var c = DateComponents()
     c.year = 2026; c.month = 9; c.day = 26; c.hour = 14; c.minute = 30
     let date = Calendar.current.date(from: c)!
-    let paths = LogPaths(root: URL(fileURLWithPath: "/x/log"))
-    #expect(paths.slideLog(startedAt: date).path == "/x/log/keynote/2026-09-26-T1430-slide-log.csv")
+    let paths = LogPaths(root: URL(fileURLWithPath: "/x/LectureMode"))
+    #expect(paths.slideLog(startedAt: date).path == "/x/LectureMode/keynote/2026-09-26-T1430-slide-log.csv")
 }

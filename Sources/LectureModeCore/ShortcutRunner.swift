@@ -16,10 +16,17 @@ public struct ShortcutRunner: Sendable {
         self.executable = executable
     }
 
+    /// Names of all installed Shortcuts, or nil if `shortcuts list` failed.
+    /// Blocking; call off the main thread.
+    public func installedNames() -> Set<String>? {
+        let list = execute(["list"])
+        guard list.status == 0 else { return nil }
+        return Set(list.stdout.split(separator: "\n").map(String.init))
+    }
+
     /// Blocking; call off the main thread.
     public func run(_ name: String) -> Outcome {
-        let list = execute(["list"])
-        if list.status == 0, !list.stdout.split(separator: "\n").contains(where: { $0 == name }) {
+        if let names = installedNames(), !names.contains(name) {
             return .notFound
         }
         let r = execute(["run", name])
