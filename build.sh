@@ -12,6 +12,14 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR"
 
+# Newer SDKs need SwiftUI's macro plugin, which only ships with Xcode. If
+# Xcode is installed but the command-line tools are selected, use Xcode.
+if [ -z "${DEVELOPER_DIR:-}" ] && [[ "$(xcode-select -p 2>/dev/null)" == *CommandLineTools* ]] \
+    && [ -d /Applications/Xcode.app/Contents/Developer ]; then
+    export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+fi
+echo "Using toolchain: ${DEVELOPER_DIR:-$(xcode-select -p)}"
+
 VERSION="0.1.0"
 BUILD="$(date +%Y%m%d%H%M)"
 APP="$DIR/build/LectureMode.app"

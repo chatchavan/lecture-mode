@@ -17,7 +17,7 @@ login), **Quit Lecture Mode**.
 
 ## Build and run
 
-Requires macOS 14 or later and Apple's command-line tools (`xcode-select --install`); Xcode isn't needed.
+Requires macOS 14 or later and **Xcode** (with the macOS 27 SDK, SwiftUI needs a compiler plugin that only ships with Xcode, not the command-line tools alone). `build.sh` uses `/Applications/Xcode.app` even if `xcode-select` points at the command-line tools.
 
 ```bash
 ./build.sh run

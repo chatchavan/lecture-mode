@@ -19,6 +19,7 @@ Keynote slide logging to CSV. See README.md for user-facing behaviour.
 - `log/` and `build/` are runtime output, gitignored.
 
 ## Environment / testing
+- Laptop (macOS 26, CLT ships MacOSX27.0.sdk) needs full Xcode: SwiftUI `@State` needs the SwiftUIMacros plugin, not in CLT. build.sh sets DEVELOPER_DIR to Xcode if installed.
 - Dev machine: macOS 15, Intel, command-line tools only (no Xcode, no
   XCTest; tests use swift-testing, which needs `platforms: .macOS(.v14)`).
   Target: macOS 26 Apple Silicon laptop; the user tests there and reports back.
