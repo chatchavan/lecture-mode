@@ -15,6 +15,7 @@ final class LectureModeController {
     private let keepAwake = KeepAwake()
     private let shortcuts = ShortcutRunner()
     private var warnedMissingShortcut = false
+    private var poller: KeynotePoller?
 
     init(paths: LogPaths) {
         self.paths = paths
@@ -35,6 +36,10 @@ final class LectureModeController {
         }
         runShortcut(Self.dndOnShortcut)
 
+        let poller = KeynotePoller(slideLog: SlideLog(url: paths.slideLog(startedAt: Date())), log: log)
+        poller.start()
+        self.poller = poller
+
         onChange?(isOn)
     }
 
@@ -46,6 +51,9 @@ final class LectureModeController {
         keepAwake.stop()
         log.log("  keep-awake: released")
         runShortcut(Self.dndOffShortcut)
+
+        poller?.cancel() // writes a final STOPPED row within ~1 s if a slideshow was playing
+        poller = nil
 
         onChange?(isOn)
     }
