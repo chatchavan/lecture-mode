@@ -6,18 +6,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var toggleItem: NSMenuItem!
     private var controller: LectureModeController!
+    private var settings: SettingsWindowController!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         controller = LectureModeController(paths: LogPaths.resolve(infoDictionary: Bundle.main.infoDictionary))
         controller.log.log("App launched (version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "dev"))")
+
+        let log = controller.log
+        settings = SettingsWindowController(logFolder: controller.paths.root, log: { log.log($0) })
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.menu = buildMenu()
         controller.onChange = { [weak self] _ in self?.refresh() }
         refresh()
 
-        // Testing aid: `open build/LectureMode.app --args --start`
+        // Testing aids: `open build/LectureMode.app --args --start --settings`
         if CommandLine.arguments.contains("--start") { controller.start() }
+        if CommandLine.arguments.contains("--settings") { settings.show() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -33,6 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let show = NSMenuItem(title: "Show Log Folder", action: #selector(showLogFolder), keyEquivalent: "")
         show.target = self
         menu.addItem(show)
+        let prefs = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        prefs.target = self
+        menu.addItem(prefs)
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Lecture Mode", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         return menu
@@ -44,6 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func toggle() { controller.toggle() }
+
+    @objc private func showSettings() { settings.show() }
 
     @objc private func showLogFolder() {
         let root = controller.paths.root
