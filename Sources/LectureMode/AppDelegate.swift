@@ -15,6 +15,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.menu = buildMenu()
         controller.onChange = { [weak self] _ in self?.refresh() }
         refresh()
+
+        // Testing aid: `open build/LectureMode.app --args --start`
+        if CommandLine.arguments.contains("--start") { controller.start() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
